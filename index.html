@@ -1,0 +1,513 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integração Abrafer</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+  :root { --red:#bf1525; --navy:#113d63; --bg:#f4f6fa; --ink:#1d2a38; --muted:#5b6b7c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; overflow-x:hidden; }
+  header { position:relative; overflow:hidden; background:linear-gradient(135deg,var(--navy) 0%,#0b2a46 60%,var(--red) 140%); color:#fff; padding:18px 20px 46px; }
+  header::before,header::after { content:""; position:absolute; border-radius:50%; opacity:.12; background:#fff; animation:float 9s ease-in-out infinite; }
+  header::before { width:200px; height:200px; right:-60px; top:-80px; }
+  header::after { width:120px; height:120px; left:-40px; bottom:-60px; animation-delay:-4s; }
+  .brand { display:flex; align-items:center; position:relative; z-index:1; }
+  .brand-logo { display:block; width:min(100%,240px); height:auto; object-fit:contain; animation:pop .8s ease-out both; }
+  .hero-text { position:relative; z-index:1; margin-top:12px; animation:rise .8s ease-out both; }
+  .hero-text h1 { margin:0 0 4px; font-size:clamp(20px,5vw,30px); line-height:1.2; }
+  .hero-text p { margin:0; opacity:.9; font-size:clamp(13px,3.6vw,15px); }
+  nav { position:sticky; top:0; z-index:10; background:#fff; display:flex; margin:-26px 14px 0; border-radius:14px; box-shadow:0 6px 20px rgba(17,61,99,.15); padding:6px; }
+  nav button { flex:1; background:transparent; border:none; padding:12px 8px; border-radius:10px; font-size:15px; font-weight:600; color:var(--muted); cursor:pointer; transition:all .3s ease; }
+  nav button.active { background:var(--navy); color:#fff; box-shadow:0 4px 10px rgba(17,61,99,.3); }
+  main { max-width:860px; margin:0 auto; padding:18px 14px 80px; }
+  .tab { display:none; } .tab.active { display:block; animation:fadeIn .5s ease both; }
+  .card { background:#fff; border-radius:16px; padding:20px; margin-bottom:16px; box-shadow:0 2px 10px rgba(17,61,99,.07); border-top:4px solid var(--red); animation:rise .6s ease both; }
+  .card h2 { margin:0 0 10px; font-size:19px; color:var(--navy); display:flex; align-items:center; gap:8px; }
+  .card h2 .ico { width:30px; height:30px; border-radius:8px; background:var(--red); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+  .card p, .card li { font-size:15px; }
+  .pending { display:inline-block; background:#fff3d1; color:#7a5200; border-radius:20px; padding:2px 10px; font-size:12px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .step { background:var(--bg); border-radius:12px; padding:14px; border-left:4px solid var(--navy); }
+  .step h3 { margin:0 0 4px; font-size:15px; color:var(--navy); }
+  .step p { margin:0; font-size:14px; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip { background:var(--bg); color:var(--navy); border-radius:20px; padding:6px 12px; font-size:14px; font-weight:600; }
+  .timeline { display:flex; gap:10px; overflow-x:auto; padding:6px 2px 10px; }
+  .year { min-width:140px; background:var(--bg); border-radius:12px; padding:12px; border-top:3px solid var(--navy); }
+  .year b { color:var(--red); font-size:18px; display:block; }
+  .year span { font-size:14px; color:var(--muted); }
+  .list-item { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid #eef1f5; }
+  .list-item:last-child { border-bottom:none; }
+  .list-item .dot { width:10px; height:10px; border-radius:50%; background:var(--red); margin-top:7px; flex-shrink:0; }
+  .list-item b { color:var(--navy); }
+  .alert { background:#fff3d1; border-left:4px solid #d99a00; padding:14px; border-radius:12px; font-size:14px; margin-bottom:16px; }
+  .progress-wrap { background:#fff; border-radius:14px; padding:14px 16px; margin-bottom:16px; box-shadow:0 2px 10px rgba(17,61,99,.07); }
+  .progress-top { display:flex; justify-content:space-between; font-size:14px; font-weight:600; color:var(--navy); margin-bottom:8px; }
+  .bar { height:10px; background:#e6ebf2; border-radius:10px; overflow:hidden; }
+  .bar span { display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--red),var(--navy)); border-radius:10px; transition:width .5s ease; }
+  .term { display:flex; gap:12px; align-items:flex-start; padding:14px; border:2px solid #e2e8f0; border-radius:12px; margin-bottom:10px; cursor:pointer; transition:all .25s ease; }
+  .term:hover { border-color:#9fb3c8; }
+  .term.checked { border-color:var(--navy); background:#f0f6fb; }
+  .term input { width:22px; height:22px; margin-top:2px; accent-color:var(--red); flex-shrink:0; }
+  .term input:disabled { cursor:not-allowed; opacity:.5; }
+  .term b { color:var(--navy); }
+  .term small { display:block; color:var(--muted); margin-top:3px; font-size:14px; }
+  .term-ler { display:inline-block; margin-top:6px; background:none; border:none; padding:0; color:var(--red); font-weight:600; font-size:14px; text-decoration:underline; cursor:pointer; }
+  label.field { display:block; font-size:14px; font-weight:600; margin:12px 0 6px; color:var(--navy); }
+  input[type=text],input[type=email] { width:100%; padding:12px; border:2px solid #d5dde7; border-radius:10px; font-size:16px; font-family:inherit; }
+  input:focus { outline:none; border-color:var(--navy); box-shadow:0 0 0 3px rgba(17,61,99,.15); }
+  canvas { display:block; border:2px dashed #9fb3c8; border-radius:12px; background:#fff; width:100%; height:160px; touch-action:none; cursor:crosshair; }
+  .row { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  button.primary { background:linear-gradient(135deg,var(--red),#9a0f1d); color:#fff; border:none; padding:14px 22px; border-radius:12px; cursor:pointer; font-size:16px; font-weight:700; width:100%; box-shadow:0 6px 16px rgba(191,21,37,.3); }
+  button.primary:disabled { background:#9aa9b8; box-shadow:none; cursor:not-allowed; }
+  button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); padding:10px 16px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:600; }
+  button.next { background:var(--navy); color:#fff; border:none; padding:14px 20px; border-radius:12px; cursor:pointer; font-size:15px; font-weight:700; width:100%; margin-top:6px; }
+  .ok { background:#e8f7ee; border-left:4px solid #1f9d55; padding:16px; border-radius:12px; font-size:15px; display:none; }
+  .msg { color:#b91c1c; font-size:14px; min-height:20px; margin-top:8px; }
+  .hint { font-size:13px; color:var(--muted); margin-top:10px; }
+  #receipt { display:none; }
+  .modal-fundo { position:fixed; inset:0; background:rgba(10,25,40,.6); display:none; align-items:center; justify-content:center; padding:16px; z-index:100; }
+  .modal-fundo.aberto { display:flex; }
+  .modal { background:#fff; border-radius:16px; width:100%; max-width:640px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; }
+  .modal-cab { padding:18px 20px; border-bottom:1px solid #e5eaf1; }
+  .modal-cab h3 { margin:0; color:var(--navy); font-size:18px; }
+  .modal-corpo { padding:18px 20px; overflow-y:auto; font-size:15px; line-height:1.6; flex:1; }
+  .modal-corpo p { margin:0 0 12px; }
+  .modal-rodape { padding:14px 20px; border-top:1px solid #e5eaf1; display:flex; flex-direction:column; gap:8px; }
+  .modal-aviso { font-size:13px; color:var(--muted); margin:0; }
+  .modal-btn { background:var(--navy); color:#fff; border:none; border-radius:10px; padding:12px; font-size:15px; font-weight:600; cursor:pointer; }
+  .modal-btn:disabled { background:#b8c3d1; cursor:not-allowed; }
+  .modal-btn.sec { background:#e5eaf1; color:var(--ink); }
+  .via { font-family:Arial,sans-serif; color:#000; font-size:13px; }
+  .via h2 { font-size:17px; text-align:center; border-bottom:3px solid #113d63; padding-bottom:8px; color:#113d63; }
+  .via table { width:100%; border-collapse:collapse; margin-top:10px; }
+  .via td { border:1px solid #999; padding:6px; vertical-align:top; }
+  .via td:first-child { width:32%; background:#f0f0f0; font-weight:bold; }
+  .via .sig img { max-height:90px; border-bottom:1px solid #000; }
+  .hash { word-break:break-all; font-family:monospace; font-size:11px; }
+  @media print { body * { visibility:hidden; } #receipt,#receipt * { visibility:visible; } #receipt { display:block !important; position:absolute; left:0; top:0; width:100%; padding:24px; } .via { page-break-after:always; } }
+  @keyframes rise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes pop { 0% { transform:scale(.6); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+  @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(14px); } }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+  @media (min-width:720px) { header { padding:30px 32px 60px; } nav { margin:-30px auto 0; max-width:860px; } .card { padding:26px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img class="brand-logo" src="logo-abrafer-branca.png" alt="Abrafer">
+  </div>
+  <div class="hero-text">
+    <h1>Integração de Novos Colaboradores</h1>
+    <p>Resumo da integração e termos de ciência e aceite</p>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-tab="resumo">📋 Resumo</button>
+  <button data-tab="termos">✍️ Termos de aceite</button>
+</nav>
+
+<main>
+
+<!-- ABA 1: RESUMO -->
+<section class="tab active" id="tab-resumo">
+
+  <div class="card">
+    <h2><span class="ico">👋</span> Boas-vindas à Abrafer</h2>
+    <p>Esta página reúne o que você precisa conhecer para trabalhar com segurança e entender a rotina. Em caso de dúvida, fale com o RH ou com a sua liderança.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🏢</span> Quem somos</h2>
+    <p>A Abrafer atua com abrasivos, ferramentas, soldas, máquinas, equipamentos de proteção individual e coletiva, com o propósito de <b>facilitar e potencializar o trabalho de nossos clientes</b>.</p>
+    <div class="timeline">
+      <div class="year"><b>1987</b><span>Início, com a primeira loja em Jardim Limoeiro, Serra.</span></div>
+      <div class="year"><b>2010</b><span>Inauguração da loja de Linhares.</span></div>
+      <div class="year"><b>2014</b><span>Construção do Centro de Distribuição.</span></div>
+      <div class="year"><b>2024</b><span>Inauguração da loja de Aracruz.</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🎯</span> Nossa identidade</h2>
+    <p><b>Propósito:</b> facilitar e potencializar o trabalho de nossos clientes, entregando soluções completas que geram confiança, produtividade e resultado.</p>
+    <p><b>Missão:</b> até 2030, ser a empresa que mais entende e satisfaz as necessidades dos clientes, com atendimento multicanal, soluções ágeis e serviço de alta qualidade.</p>
+    <p><b>Visão:</b> ser referência nacional em soluções comerciais para indústria e construção, reconhecida pela excelência no atendimento, pela inovação nos canais de vendas e pelo valor sustentável.</p>
+    <p><b>Valores que nos movem:</b></p>
+    <div class="chips">
+      <span class="chip">Foco no cliente</span>
+      <span class="chip">Atendimento multicanal e de qualidade</span>
+      <span class="chip">Excelência e eficiência</span>
+      <span class="chip">Ética e integridade</span>
+      <span class="chip">Respeito às pessoas</span>
+      <span class="chip">Inovação simples e prática</span>
+      <span class="chip">Liderança com responsabilidade</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🗓️</span> Seu primeiro dia</h2>
+    <div class="list-item"><span class="dot"></span><div>Conhecer a liderança, a equipe e as áreas de circulação.</div></div>
+    <div class="list-item"><span class="dot"></span><div>Conferir uniforme, armário, EPI e orientações da função.</div></div>
+    <div class="list-item"><span class="dot"></span><div>Confirmar jornada, ponto, cadastro e conta salário.</div></div>
+    <div class="list-item"><span class="dot"></span><div>Receber a orientação de adesão e uso dos benefícios.</div></div>
+    <div class="list-item"><span class="dot"></span><div>Identificar saídas de emergência e a quem recorrer em caso de dúvida.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🎁</span> Benefícios</h2>
+    <div class="grid">
+      <div class="step"><h3>Plano de saúde</h3><p>Adesão opcional ao plano Samp, com coparticipação. Inclusão após os 3 meses de experiência. <span class="pending">Confirmar com o RH</span></p></div>
+      <div class="step"><h3>Plano odontológico</h3><p>Plano básico sem custo para o colaborador. Cobertura total opcional com desconto em folha. <span class="pending">Valor a confirmar</span></p></div>
+      <div class="step"><h3>Vale-alimentação</h3><p>R$ 8,50 por dia trabalhado, creditados mensalmente no cartão Coopcerto (Visa), na função débito.</p></div>
+      <div class="step"><h3>Prêmio assiduidade</h3><p>R$ 16,50 por dia trabalhado para quem não tiver falta injustificada, falta de registro de ponto ou atrasos. Com o prêmio, o ticket passa a R$ 25,00 por dia.</p></div>
+      <div class="step"><h3>Vale-transporte</h3><p>Desconto de até 6% do salário-base, conforme a legislação vigente.</p></div>
+      <div class="step"><h3>Seguro de vida e auxílio funeral</h3><p>Conforme apólice contratada. Cobertura e acionamento devem ser confirmados com o RH.</p></div>
+      <div class="step"><h3>Convênios</h3><p>SESC e Rede Farmes. O RH orienta cadastro, elegibilidade e uso.</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">⏰</span> Jornada e ponto</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Tolerância:</b> 10 minutos por dia (5 na entrada e 5 na saída). Aplicação sujeita à validação do RH.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Registro:</b> o ponto é pessoal e intransferível. Registrar o ponto de outra pessoa é falta grave.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Falha no registro:</b> comunique imediatamente o superior e apresente justificativa.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Horas extras:</b> somente diretores, gerentes ou substitutos podem autorizar.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Ausências:</b> avise o superior ou o RH. Ausências no ponto exigem justificativa e regularização.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">📅</span> Férias, atestados e ausências justificadas</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Férias:</b> 30 dias, programadas conforme a demanda da empresa, em até 3 períodos, sendo um deles de pelo menos 14 dias. Alinhe com sua liderança e o RH.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Atestado:</b> entregue ao RH em até 2 dias após o retorno. <span class="pending">CID em revisão</span></div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Ausências justificadas (exigem comprovação):</b> doação de sangue (1 dia a cada 12 meses), falecimento (cônjuge, ascendentes, descendentes, irmãos ou dependentes legais), casamento (até 3 dias corridos) e nascimento de filho (até 5 dias corridos). <span class="pending">Prazos a confirmar</span></div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Cadastro:</b> comunique ao RH alterações de endereço, estado civil, beneficiários, nascimentos e óbitos.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">💰</span> Pagamento</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Dia 20:</b> adiantamento de 50% do salário, sem descontos.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>5º dia útil:</b> saldo restante, com horas extras e demais verbas, descontados o adiantamento e os descontos legais e autorizados.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Conta salário:</b> salário, adiantamento, férias e 13º são depositados na conta salário no Sicoob. Você pode solicitar a portabilidade para o banco de sua preferência.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">👕</span> Uniforme e apresentação</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Admissão:</b> entrega de 3 camisas ou blusas. A Logística recebe camisa, bermuda ou calça.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Troca:</b> anual, com solicitação antecipada se o uniforme estiver sem condições de uso.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Apresentação:</b> entre uniformizado (inclusive em trabalho extraordinário), com sapatos fechados. Não use peças de outras empresas. Somente boné padrão Abrafer e camiseta branca sob o uniforme.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🛡️</span> Conduta e convivência</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Respeito:</b> postura respeitosa nas relações. Qualquer violência contra colegas ou terceiros é uma ocorrência grave.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Substâncias:</b> não portar armas, consumir drogas ou bebidas alcoólicas, fumar ou entrar sob efeito dessas substâncias.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Refeições:</b> faça as refeições no refeitório e não saia com alimentos, mesmo embalados.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Uso de recursos:</b> conserve ferramentas, máquinas e veículos. Computadores, internet e e-mail são para o trabalho. Telefone corporativo só em urgência pessoal, com autorização do superior.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Proibido:</b> rifas, vendas, comércio particular, agiotagem entre funcionários, encomendas particulares e festas ou happy hour durante o trabalho.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Celular, fotos e imagem:</b> uso de celular pessoal nas dependências exige autorização da Diretoria ou Gerência. Fotos e filmagens internas exigem autorização prévia da Gerência.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Visitas e acesso:</b> visitas particulares dependem de exceção autorizada pelo gestor. Entrada e saída de materiais exigem autorização por escrito. Notebooks particulares exigem autorização da Diretoria.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🔐</span> Armários e pertences</h2>
+    <div class="list-item"><span class="dot"></span><div>Armários disponíveis no subsolo do Centro de Distribuição e no showroom dos pontos de venda. Solicite ao RH.</div></div>
+    <div class="list-item"><span class="dot"></span><div>Mantenha o armário trancado com cadeado, limpo e conservado. Não cole adesivos nem escreva nos armários.</div></div>
+    <div class="list-item"><span class="dot"></span><div>Bolsas, sacolas, malas e mochilas ficam nos armários. Bolsa de mão pequena, de até 40 x 30 cm, é permitida. Capacetes ficam sobre os armários ou no compartimento da moto.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🦺</span> Segurança no trabalho</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Dia a dia:</b> mantenha áreas, escadas e circulação desobstruídas, inclusive o acesso a extintores e hidrantes. Não improvise caminhos e respeite as placas.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Cargas e equipamentos:</b> não permaneça sob cargas suspensas. Equipamentos móveis só para operadores habilitados. Não dê caronas nem leve passageiros em veículos da empresa.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>EPI:</b> use o EPI indicado para a atividade, conserve-o e comunique danos ou necessidade de troca ao RH. Cinto de segurança é obrigatório acima de 2 metros com risco de queda.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Acidentes:</b> comunique imediatamente o superior e o RH, inclusive em serviço externo. Acione socorro em caso de lesão e preserve o local. A CAT tem prazo de 24 horas, e o RH conduz o procedimento.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Incêndio:</b> conheça a localização dos extintores e das saídas. Ao ouvir a sirene contínua, interrompa a atividade e siga para a saída de emergência mais próxima. Retorne somente após liberação.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">💻</span> Informação e segurança digital</h2>
+    <div class="list-item"><span class="dot"></span><div><b>TI:</b> para suporte, instalação, manutenção, acessos e VPN, procure a TI.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Senhas:</b> não compartilhe usuário e senha, não use senhas óbvias e bloqueie o computador ao se afastar.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Software e mídias:</b> não desative o antivírus nem instale programas sem autorização. Pendrives exigem autorização da TI.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>E-mails suspeitos:</b> informe à TI. O acesso à internet é monitorado e os recursos corporativos podem ser auditados.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">📣</span> Comunicação e imagem</h2>
+    <p>A imagem da Abrafer é responsabilidade de todos. Preserve a logomarca, a veracidade das mensagens e as informações confidenciais. Demandas de imprensa devem ser encaminhadas à Diretoria, e somente porta-vozes autorizados falam em nome da empresa.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">🌱</span> Meio ambiente e responsabilidade social</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Ambiente:</b> reutilize papel, separe papelão e plásticos para reciclagem, evite desperdício de água e de energia e não queime lixo.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Fauna e flora:</b> não caçar, capturar, manter em cativeiro nem coletar plantas nativas. Comunique ao encarregado se um animal se ferir pela atividade da empresa.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Social:</b> agir com respeito às pessoas. A Abrafer garante acessibilidade no Centro de Distribuição e em todas as lojas.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>Canal Abrafer:</b> denúncias, melhorias e conversa em <b>canaldedenuncias.abrafer.com.br</b>.</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">📅</span> Acompanhamento</h2>
+    <div class="list-item"><span class="dot"></span><div><b>Primeira semana:</b> sua liderança acompanha sua adaptação e esclarece dúvidas iniciais.</div></div>
+    <div class="list-item"><span class="dot"></span><div><b>30 dias:</b> o RH realiza uma conversa de acompanhamento com você.</div></div>
+  </div>
+
+  <button class="next" onclick="showTab('termos')">Ir para os termos de aceite →</button>
+</section>
+
+<!-- ABA 2: TERMOS -->
+<section class="tab" id="tab-termos">
+  <div class="alert"><b>Atenção:</b> os termos devem ser validados pelo jurídico antes do uso. A validade jurídica da assinatura depende do modelo adotado (assinatura eletrônica simples, avançada ou qualificada).</div>
+
+  <div class="card">
+    <h2><span class="ico">👤</span> Dados do colaborador</h2>
+    <label class="field" for="nome">Nome completo</label>
+    <input type="text" id="nome" placeholder="Ex.: Maria da Silva" autocomplete="name">
+    <label class="field" for="cpf">CPF</label>
+    <input type="text" id="cpf" placeholder="000.000.000-00" inputmode="numeric">
+    <label class="field" for="cargo">Cargo</label>
+    <input type="text" id="cargo">
+    <label class="field" for="unidade">Unidade</label>
+    <input type="text" id="unidade" placeholder="Ex.: Centro de Distribuição / Aracruz / Linhares">
+    <label class="field" for="email">E-mail</label>
+    <input type="email" id="email" autocomplete="email">
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">📑</span> Termos de ciência e responsabilidade</h2>
+    <p class="hint" style="margin-top:0">Toque em "Ler termo completo", role até o fim e confirme o aceite.</p>
+    <div class="progress-wrap">
+      <div class="progress-top"><span>Termos aceitos</span><span id="progTxt">0 de 7</span></div>
+      <div class="bar"><span id="progBar"></span></div>
+    </div>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Uso de equipamentos e recursos</b><small>Declaro ciência sobre o uso profissional, a conservação, o zelo, a devolução e a obrigação de comunicar danos ou falhas.</small></div></label>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Sigilo e proteção de informações</b><small>Comprometo-me a manter confidencialidade sobre dados, documentos, sistemas e informações de clientes, fornecedores e colaboradores.</small></div></label>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Uso de imagem</b><small>Ciente de que fotos e filmagens internas dependem de autorização prévia, conforme as regras internas.</small></div></label>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Armário e responsabilidade pelo cadeado</b><small>Responsabilizo-me pela conservação, limpeza e guarda do armário, sem alterações ou identificações não autorizadas.</small></div></label>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Comunicação de acidentes</b><small>Comunicarei imediatamente minha liderança e o RH sobre qualquer acidente, inclusive em atividades externas.</small></div></label>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Adesão aos benefícios</b><small>Estou ciente de que a adesão a planos é opcional e que as condições vigentes serão consultadas junto ao RH.</small></div></label>
+    <label class="term"><input type="checkbox" class="chk"><div><b>Recebimento do resumo da integração</b><small>Declaro ter recebido e lido o resumo da integração apresentado nesta página.</small></div></label>
+  </div>
+
+  <div class="card">
+    <h2><span class="ico">✒️</span> Assinatura</h2>
+    <label class="field" for="nomeAss">Digite seu nome completo para confirmar</label>
+    <input type="text" id="nomeAss">
+    <label class="field">Assinatura desenhada (opcional)</label>
+    <canvas id="pad"></canvas>
+    <div class="row"><button class="ghost" id="clearPad" type="button">Limpar assinatura</button></div>
+    <p class="hint">Ao assinar, são registrados data e hora, o conteúdo dos termos aceitos e um código de integridade (SHA-256) para verificação posterior.</p>
+    <div class="row" style="margin-top:16px"><button class="primary" id="btnAssinar" disabled>Assinar e gerar comprovantes</button></div>
+    <p class="msg" id="msgErro"></p>
+  </div>
+
+  <div class="ok" id="okBox">
+    <b>✅ Assinatura registrada!</b><br>
+    Toque em <b>Imprimir / Salvar em PDF</b> para gerar o comprovante do colaborador e a via do RH (escolha "Salvar como PDF" na janela de impressão).
+    <div class="row"><button class="primary" type="button" onclick="window.print()">Imprimir / Salvar em PDF</button></div>
+  </div>
+</section>
+
+</main>
+
+<div id="receipt"></div>
+
+<div class="modal-fundo" id="modalTermo" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-cab"><h3 id="modalTitulo"></h3></div>
+    <div class="modal-corpo" id="modalCorpo"></div>
+    <div class="modal-rodape">
+      <p class="modal-aviso" id="modalAviso"></p>
+      <button class="modal-btn" id="modalAceitar" type="button" disabled>Li e aceito o termo</button>
+      <button class="modal-btn sec" id="modalFechar" type="button">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelector('nav button[data-tab="' + id + '"]').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (id === 'termos') setTimeout(resizePad, 50);
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ---------- Assinatura ---------- */
+const pad = document.getElementById('pad');
+const ctx = pad.getContext('2d');
+let drawing = false, hasStroke = false;
+function resizePad() {
+  const saved = hasStroke ? pad.toDataURL() : null;
+  const r = pad.getBoundingClientRect();
+  if (!r.width) return;
+  const dpr = window.devicePixelRatio || 1;
+  pad.width = r.width * dpr; pad.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#113d63';
+  if (saved) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, r.width, r.height); img.src = saved; }
+}
+window.addEventListener('resize', resizePad);
+resizePad();
+function pos(e) { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+pad.addEventListener('pointerdown', e => { drawing = true; pad.setPointerCapture(e.pointerId); const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+pad.addEventListener('pointermove', e => { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasStroke = true; checkForm(); });
+['pointerup', 'pointercancel'].forEach(ev => pad.addEventListener(ev, () => drawing = false));
+document.getElementById('clearPad').onclick = () => { ctx.clearRect(0, 0, pad.width, pad.height); hasStroke = false; checkForm(); };
+
+/* ---------- Termos (texto integral: substitua os parágrafos) ---------- */
+const TERMOS = [
+  { titulo: 'Uso de equipamentos e recursos', paragrafos: [
+    'Declaro ciência de que os equipamentos e recursos da empresa destinam-se ao uso profissional.',
+    '[Substitua pelo restante do texto integral deste termo]'] },
+  { titulo: 'Sigilo e proteção de informações', paragrafos: [
+    'Comprometo-me a manter a confidencialidade de dados, documentos, sistemas e informações de clientes, fornecedores e colaboradores.',
+    '[Substitua pelo restante do texto integral deste termo]'] },
+  { titulo: 'Uso de imagem', paragrafos: [
+    'Estou ciente de que fotos e filmagens internas dependem de autorização prévia da Gerência.',
+    '[Substitua pelo restante do texto integral deste termo]'] },
+  { titulo: 'Armário e responsabilidade pelo cadeado', paragrafos: [
+    'Responsabilizo-me pela conservação, limpeza e guarda do armário, sem fazer alterações ou identificações não autorizadas.',
+    '[Substitua pelo restante do texto integral deste termo]'] },
+  { titulo: 'Comunicação de acidentes', paragrafos: [
+    'Comunicarei imediatamente minha liderança e o RH sobre qualquer acidente, inclusive em atividades externas.',
+    '[Substitua pelo restante do texto integral deste termo]'] },
+  { titulo: 'Adesão aos benefícios', paragrafos: [
+    'A adesão a planos é opcional e as condições vigentes serão consultadas junto ao RH.',
+    '[Substitua pelo restante do texto integral deste termo]'] },
+  { titulo: 'Recebimento do resumo da integração', paragrafos: [
+    'Declaro ter recebido e lido o resumo da integração apresentado nesta página.',
+    '[Substitua pelo restante do texto integral deste termo]'] }
+];
+
+/* ---------- Validação e progresso ---------- */
+const ids = ['nome', 'cpf', 'cargo', 'unidade', 'email', 'nomeAss'];
+const btn = document.getElementById('btnAssinar');
+const msg = document.getElementById('msgErro');
+const chks = [...document.querySelectorAll('.chk')];
+function checkForm() {
+  const done = chks.filter(c => c.checked).length;
+  document.getElementById('progBar').style.width = (done / chks.length * 100) + '%';
+  document.getElementById('progTxt').textContent = done + ' de ' + chks.length;
+  chks.forEach(c => c.closest('.term').classList.toggle('checked', c.checked));
+  const allChecked = done === chks.length;
+  const filled = ids.every(i => document.getElementById(i).value.trim() !== '');
+  btn.disabled = !(allChecked && filled);
+  if (!allChecked) msg.textContent = 'Leia e aceite todos os termos para continuar.';
+  else if (!filled) msg.textContent = 'Preencha todos os campos e o nome para assinatura.';
+  else msg.textContent = '';
+}
+ids.forEach(i => document.getElementById(i).addEventListener('input', checkForm));
+
+/* ---------- Modal de leitura com aceite só ao fim ---------- */
+const modal = document.getElementById('modalTermo');
+const corpo = document.getElementById('modalCorpo');
+const titulo = document.getElementById('modalTitulo');
+const aviso = document.getElementById('modalAviso');
+const btnAceitar = document.getElementById('modalAceitar');
+const termoEls = [...document.querySelectorAll('.term')];
+let atual = -1;
+
+function verificarFim() {
+  if (corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight <= 8) {
+    btnAceitar.disabled = false;
+    aviso.textContent = 'Você leu o termo completo.';
+  }
+}
+function abrir(i) {
+  atual = i;
+  titulo.textContent = TERMOS[i].titulo;
+  corpo.innerHTML = TERMOS[i].paragrafos.map(p => '<p>' + p.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</p>').join('');
+  corpo.scrollTop = 0;
+  btnAceitar.disabled = true;
+  aviso.textContent = 'Role até o final do termo para liberar o aceite.';
+  modal.classList.add('aberto');
+  requestAnimationFrame(verificarFim);
+}
+function fechar() { modal.classList.remove('aberto'); }
+
+termoEls.forEach((t, i) => {
+  const chk = t.querySelector('.chk');
+  chk.disabled = true;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'term-ler';
+  b.textContent = 'Ler termo completo';
+  t.querySelector('div').appendChild(b);
+  t.addEventListener('click', e => {
+    e.preventDefault();
+    if (!chk.checked) abrir(i);
+  });
+});
+corpo.addEventListener('scroll', verificarFim);
+window.addEventListener('resize', () => { if (modal.classList.contains('aberto')) verificarFim(); });
+btnAceitar.addEventListener('click', () => {
+  if (atual < 0) return;
+  const chk = termoEls[atual].querySelector('.chk');
+  chk.disabled = false;
+  chk.checked = true;
+  chk.dispatchEvent(new Event('change'));
+  fechar();
+});
+document.getElementById('modalFechar').addEventListener('click', fechar);
+modal.addEventListener('click', e => { if (e.target === modal) fechar(); });
+chks.forEach(c => c.addEventListener('change', checkForm));
+
+/* ---------- Assinar e gerar comprovantes ---------- */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+btn.addEventListener('click', async () => {
+  const dados = {
+    nome: nome.value.trim(), cpf: cpf.value.trim(), cargo: cargo.value.trim(),
+    unidade: unidade.value.trim(), email: email.value.trim(), assinaturaNome: nomeAss.value.trim()
+  };
+  const agora = new Date();
+  const dataHora = agora.toLocaleString('pt-BR');
+  const protocolo = 'ABF-' + agora.getTime().toString(36).toUpperCase();
+  const nomesTermos = TERMOS.map(t => t.titulo);
+  const conteudo = JSON.stringify({ dados, termos: nomesTermos, dataHora, protocolo });
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(conteudo));
+  const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  const imgAssinatura = hasStroke ? pad.toDataURL('image/png') : '';
+
+  const bloco = (via) => `
+    <div class="via">
+      <h2>COMPROVANTE DE CIÊNCIA E ACEITE DE TERMOS · ${via}</h2>
+      <p>Empresa: <b>Abrafer</b> · Protocolo: <b>${protocolo}</b> · Emitido em: <b>${dataHora}</b></p>
+      <table>
+        <tr><td>Colaborador</td><td>${esc(dados.nome)}</td></tr>
+        <tr><td>CPF</td><td>${esc(dados.cpf)}</td></tr>
+        <tr><td>Cargo</td><td>${esc(dados.cargo)}</td></tr>
+        <tr><td>Unidade</td><td>${esc(dados.unidade)}</td></tr>
+        <tr><td>E-mail</td><td>${esc(dados.email)}</td></tr>
+      </table>
+      <h3 style="margin-top:14px">Termos aceitos</h3>
+      <ol>${nomesTermos.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+      <p>Declaro que li e concordo com os termos acima.</p>
+      <div class="sig" style="margin-top:20px">
+        ${imgAssinatura ? `<img src="${imgAssinatura}" alt="Assinatura"><br>` : ''}
+        <b>${esc(dados.assinaturaNome)}</b><br>
+        Assinatura eletrônica registrada em ${dataHora}
+      </div>
+      <p class="hash" style="margin-top:14px"><b>Código de integridade (SHA-256):</b><br>${hash}</p>
+      <p style="font-size:11px;margin-top:10px">Validade jurídica sujeita à confirmação pelo departamento jurídico.</p>
+    </div>`;
+
+  document.getElementById('receipt').innerHTML = bloco('VIA DO COLABORADOR') + bloco('VIA DO RH');
+  const ok = document.getElementById('okBox');
+  ok.style.display = 'block';
+  btn.disabled = true;
+  msg.textContent = '';
+  ok.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+</script>
+</body>
+</html>
